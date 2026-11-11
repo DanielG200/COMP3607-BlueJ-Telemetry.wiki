@@ -1,4 +1,4 @@
-# Installation and Setup
+# Install and Setup
 
 ## What you need
 
