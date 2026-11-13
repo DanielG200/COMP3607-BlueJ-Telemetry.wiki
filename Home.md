@@ -1,6 +1,9 @@
 Welcome to the COMP3607-BlueJ-Telemetry wiki!
 
 ##What we made:
+<img width="1919" height="1080" alt="pdfreport-3607-project" src="https://github.com/user-attachments/assets/cf290315-d51c-448e-85c1-2638560f5714" />
+
+
 We built a **BlueJ extension (plugin)** that runs silently in the background as a student is coding in BlueJ. It monitors and records what the student does, such as typing, compiling, creating classes and running code. When BlueJ is closed, it saves the data collected in 2 formats:
 
 * a JSON file with each recorded event plus a summary of the session,
