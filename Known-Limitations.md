@@ -1,20 +1,20 @@
 # Known Limitations
 
-These are the things that don't fully work yet, mostly because the BlueJ extensions API doesn't provide that information.
+There are a few things our plugin can't do yet. Most of them are because the BlueJ extensions API just doesn't give us that information, and a couple are things we didn't have time to finish.
 
-## Things BlueJ doesn't expose
+## Stuff BlueJ doesn't give us
 
-* **Runtime exception type and message:** when a run ends in an exception, BlueJ only tells us *that* it ended with an exception. It doesn't say which one (e.g. `NullPointerException`) or the message. So we record a generic `RUNTIME_EXCEPTION` with `"exception": "Exception"` and a note that the details aren't available.
-* **Console output:** BlueJ doesn't let extensions read what the program prints to the terminal. Our `CONSOLE_OUTPUT` summary only covers the **return value** of a call when it's text, a number or a boolean (we count its lines and characters).
-* **Compiler error codes:** BlueJ gives us the error message, file and line number, but not a separate error code. So the error frequency is grouped by message text instead.
-* **Project creation and deletion:** BlueJ tells extensions when a project/package is opened or closed, not when one is created or deleted on disk. So we record `PROJECT_OPENED` / `PROJECT_CLOSED`. Creation, modification and deletion are tracked at the **class** level.
+* **Which exception happened:** when a run crashes, BlueJ only tells us that it ended with an exception, not which one (like `NullPointerException`) or the message. So we just record a general `RUNTIME_EXCEPTION`.
+* **What gets printed to the terminal:** extensions can't read the terminal output. The best we could do was count the lines and characters of whatever a method *returns* (if it's text, a number or a boolean) and save that as `CONSOLE_OUTPUT`.
+* **Error codes:** for compile errors we only get the message, file and line number, with no separate error code. That's why the error chart in the PDF groups errors by their message instead.
+* **Creating or deleting projects:** BlueJ only tells us when a project is opened or closed, so that's what we record. Creating, editing and deleting is tracked for **classes** instead.
 
-## Things we could improve
+## Stuff we'd fix with more time
 
-* **No manual export button yet:** files are only written when BlueJ closes normally. The method for it (`exportAll()`) already exists, so a menu item could just call it.
-* **If BlueJ crashes,** that session's data is lost because nothing is saved until shutdown.
-* **Student ID is a placeholder** (`STUDENT_ID_PLACEHOLDER`). There's no settings screen to enter a real one yet.
-* **The idle threshold is fixed at 60 seconds.** `ReportAggregator` can take a different value, but the extension always uses the default.
-* **Leftover debug log:** `CompilationListener` still writes a plain-text `compilation.log` under `<home>/Library/Logs/COMP3607Telemetry/` from our first version. It isn't needed anymore, since everything is in the JSON, and on Windows it creates a `Library` folder in your home folder.
-* **BlueJ jar paths in `pom.xml` default to the Mac locations.** Windows users have to pass them with `-D` (see [[Installation and Setup]]).
-* **Editor discovery runs once a second,** so the very first keystroke in a freshly opened editor might be missed.
+* **No export button.** The JSON and PDF only get saved when BlueJ closes properly. We already have an `exportAll()` method, so adding a menu item for it wouldn't be hard.
+* **If BlueJ crashes, that session is lost,** since nothing is saved until shutdown.
+* **The student ID is just a placeholder** (`STUDENT_ID_PLACEHOLDER`). We didn't get to make a settings screen to enter a real one.
+* **Idle time is always 60 seconds.** The code can take a different number, but there's no way to change it from BlueJ yet.
+* **An old log file is still there.** `CompilationListener` still writes a `compilation.log` from our first version. We don't need it anymore since everything is in the JSON, and on Windows it makes a random `Library` folder in your home folder, so it should really be removed.
+* **The BlueJ paths in `pom.xml` are set for Mac.** That caught us out at first. On Windows you have to pass your own paths when you build (see [[Installation and Setup]]).
+* **The plugin checks for newly opened editors once a second,** so the very first keystroke in a new editor can sometimes be missed.
