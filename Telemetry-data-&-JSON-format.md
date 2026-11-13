@@ -25,6 +25,8 @@ All events are made in one place, `EventFactory`, so every event of the same typ
 
 ## What the JSON file looks like
 
+<img width="1918" height="1048" alt="jsonfile-3607" src="https://github.com/user-attachments/assets/d3e53a78-a307-4010-b8c9-50ad6e1c4c09" />
+
 Each session is saved as one JSON file with two main parts: a **session** summary at the top, then the full list of **events** in order. Here's a cut-down example from one of our test sessions:
 
 ```json
