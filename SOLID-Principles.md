@@ -1,46 +1,42 @@
 # SOLID Principles
 
-Here is a breakdown of how we tried to follow each of the SOLID principles, with REAL examples from our code.
+This is how our code follows each of the SOLID principles.
 
 ## S: Single Responsibility
 
-Each class has one job.
+Each class should only have one job. Some examples from our code:
 
-* `JsonWriter` only knows how to turn maps/lists/values into JSON text. `JsonExporter` decides **what** goes in the file.
-* `PdfWriter` only turns drawing commands (text, rectangles, lines) into valid PDF bytes. `PdfExporter` decides the **layout** of the report.
-* `ReportAggregator` only does calculations. It doesn't write files or draw anything.
-* The listeners only talk to BlueJ. The recorders in `tracking` only make tracking decisions.
+* `JsonWriter` only turns data into JSON text, while `JsonExporter` decides *what* data goes in the file.
+* `PdfWriter` only makes the PDF file itself, while `PdfExporter` decides the *layout*.
+* `ReportAggregator` only does the maths. It doesn't save or draw anything.
+* The BlueJ listeners only talk to BlueJ, and the classes in `tracking` make the actual decisions (like "is this class new?").
 
-Early on, every listener wrote its own log file with copy-pasted file code. We changed it so the listeners send everything to `session.record(...)` instead. (`CompilationListener` still keeps its old debug log as well, see [[Known Limitations]].)
+Our first version didn't follow this very well. Every listener had its own code for writing a log file. We changed it so they all send their events to the session instead.
 
 ## O: Open/Closed
 
-You can add things without editing what's already there.
+You should be able to add new features without changing code that already works.
 
-* A new output format means a new class that implements `Exporter`. `TelemetryExtension.exportAll()` doesn't change.
-* A new kind of event means a new `EventType` value and a factory method. The JSON exporter writes any event automatically.
-* New behaviour that reacts to events can be added as a `TelemetryObserver` without touching `TelemetrySession`.
+* To add a new export format (like CSV), you just make a new class that implements `Exporter`. Nothing else has to change, because the extension already loops through a list of exporters.
+* To add a new kind of event, you add it to `EventType` and `EventFactory`. The JSON exporter picks it up automatically.
 
 ## L: Liskov Substitution
 
-`JsonExporter` and `PdfExporter` can be used anywhere an `Exporter` is expected. `exportAll()` treats them the same way: it calls `export()` with a target path ending in `fileExtension()`, and both behave as expected (they create missing folders and write the file).
+Anywhere the code expects an `Exporter`, you can use either `JsonExporter` or `PdfExporter` and it works the same way. The extension treats both exactly the same when it saves files.
 
 ## I: Interface Segregation
 
-Our interfaces are small and focused:
+We kept our interfaces small so no class has to implement methods it doesn't need:
 
-* `Exporter` has just 2 methods.
-* `TelemetryObserver` has just 1 method (`onEvent`).
-
-Nobody is forced to implement methods they don't use.
+* `Exporter` only has 2 methods (`export` and `fileExtension`).
+* `TelemetryObserver` only has 1 (`onEvent`).
 
 ## D: Dependency Inversion
 
-Classes get what they need passed in (through the constructor) instead of creating it themselves.
+Instead of classes creating the things they need, those things get passed in through the constructor. For example:
 
-* `JsonExporter` and `PdfExporter` take a `ReportAggregator` in their constructor.
-* The recorders take the `TelemetrySession` and `EventFactory` in their constructor.
-* `EventFactory` and `TelemetrySession` take a `Clock`, so tests can control time.
-* `TelemetryExtension` works with the `Exporter` interface, not the concrete classes.
+* Both exporters are given a `ReportAggregator`.
+* The tracking classes are given the session and the `EventFactory`.
+* `EventFactory` and `TelemetrySession` are given a `Clock`. This was useful for testing because we could pass in a fake clock and control the time exactly.
 
-`TelemetryExtension` is the one place that actually creates the concrete objects and wires them together. That's on purpose: it's the plugin's starting point.
+`TelemetryExtension` is the one place where everything actually gets created and connected, since it's where the plugin starts.
