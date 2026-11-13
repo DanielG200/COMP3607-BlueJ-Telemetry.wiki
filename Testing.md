@@ -1,64 +1,54 @@
 # Testing
 
-## Approach
+## How we tested
 
-The handout asked for JUnit 5 tests that check our components without needing the BlueJ GUI. That's why we split the code the way we did (see [[Architecture]]): all the logic lives in classes that don't use BlueJ, and the BlueJ listeners are just thin adapters.
+The project asked for JUnit 5 tests that don't need BlueJ open. That's a big reason we split our code the way we did: the BlueJ listeners are kept really small, and all the actual logic is in separate classes that we can test normally.
 
-A few things make the tests reliable:
+Two things that helped a lot:
 
-* **`TestClock`** (in `src/test/java/.../TestClock.java`) is a fake clock that only moves when the test says so. We pass it into `EventFactory` and `TelemetrySession`, so time-based numbers like active time and session length come out exactly the same every run.
-* **`@TempDir`** gives the export tests a throwaway folder, so writing files doesn't mess with your real home folder.
-* Each test class uses `@BeforeEach` to start with a fresh session.
+* **A fake clock (`TestClock`).** Time only moves when the test says so, so things like "active time" come out exactly the same every run.
+* **Temporary folders (`@TempDir`).** The export tests write their files into a throwaway folder instead of your real home folder.
 
-## How to run them
+## Running the tests
 
 ```
 mvn test
 ```
 
-(On Windows, add the `-Dbluej.jar.path=...` options from [[Installation and Setup]].)
+Then open `target/site/jacoco/index.html` in your browser to see the coverage report. (On Windows, add your BlueJ paths like in [[Installation and Setup]].)
 
-Then open `target/site/jacoco/index.html` to see the coverage report.
+## What we tested
 
-## Test suites
+We have **93 tests across 9 test classes**, and they all pass. Grouped by what the handout asked for:
 
-We have **93 tests in 9 test classes**. All of them pass.
+**Event listeners and data model:** checking that what happens in the editor turns into the right events
+* `EventFactoryTest` (10): every event type is built with the right details
+* `TelemetrySessionTest` (10): events are stored in order, observers get notified, and nothing is recorded after the session ends
+* `LifecycleRecorderTest` (17): new, changed, renamed and deleted classes are detected, and added or removed methods show up after compiling
+* `EditRecorderTest` (5): the time between edits is measured separately for each class
+* `ExecutionRecorderTest` (8): runs, exceptions and output are recorded correctly
 
-| Test class | Tests | What it checks |
-|---|---|---|
-| `model/EventFactoryTest` | 10 | Every factory method makes the right event type with the right details. Events use the clock's time. Details can't be changed after creation. Nulls are rejected |
-| `session/TelemetrySessionTest` | 10 | Events are kept in order and can be filtered by type. Observers get notified (and a broken observer doesn't stop the others). Duration stops growing once ended. Events after the end are ignored. Blank student ID falls back to the placeholder |
-| `tracking/LifecycleRecorderTest` | 17 | Projects opened/closed are recorded only once. Classes already in a project aren't counted as "created". New, edited, renamed and removed classes are detected. Methods added/removed are detected on compile. Unchanged methods give no events |
-| `tracking/EditRecorderTest` | 5 | The first edit has a gap of `-1`. Gaps are measured separately per class. Forgetting or clearing a class resets its gap |
-| `tracking/ExecutionRecorderTest` | 8 | A normal run gives only `PROGRAM_RUN`. Constructors get the `<constructor>` name. An exception outcome adds `RUNTIME_EXCEPTION`. Text results become `CONSOLE_OUTPUT` with correct line counts |
-| `report/ReportAggregatorTest` | 15 | **The maths:** success rate and error ratio (e.g. 3 of 4 = 0.75 / 0.25), empty session gives zeros, error frequency counted and sorted, active vs idle time with short gaps, long gaps, exactly-60-second gaps, out-of-order events, and the session-length cap. Also edits per minute and the timeline order |
-| `export/JsonExporterTest` | 11 | Values become correct JSON (strings, numbers, `null`, enums, timestamps, empty lists/maps). Special characters are escaped. NaN becomes `null`. Session metadata is included. Brackets and quotes are balanced. The file is written and folders are created |
-| `export/PdfWriterTest` | 8 | The output is a structurally valid PDF and the cross-reference offsets point to the right objects. Pages work. Special characters are escaped. Text width and the "..." shortening work |
-| `export/PdfExporterTest` | 9 | An empty session still gives a readable report. The report shows the calculated figures. The error chart only shows the top errors. Long timelines continue onto more pages. Durations and percentages are formatted correctly |
+**JSON:** checking that the output is valid JSON
+* `JsonExporterTest` (11): special characters are escaped, the session summary is included, brackets are balanced, and the file actually gets saved
 
-This lines up with the three areas the handout asked us to cover:
+**Report calculations:** checking the maths
+* `ReportAggregatorTest` (15): success rate and error ratio (e.g. 3 out of 4 compiles = 0.75), error counts, and active vs idle time, including tricky cases like a gap of exactly 60 seconds
+* `PdfWriterTest` (8) and `PdfExporterTest` (9): the PDF is a valid file, shows the right numbers, and handles long reports over several pages
 
-| Handout requirement | Our tests |
-|---|---|
-| Telemetry parser and event listeners (editor actions map to internal data models) | `EventFactoryTest`, `TelemetrySessionTest`, `LifecycleRecorderTest`, `EditRecorderTest`, `ExecutionRecorderTest` |
-| JSON serialiser (valid JSON text) | `JsonExporterTest` |
-| Report data aggregators (active time sums, error ratios, compile success rates) | `ReportAggregatorTest`, plus `PdfExporterTest` |
+![alt](url)
+<img width="1914" height="977" alt="JaCoCo" src="https://github.com/user-attachments/assets/abbe3ce1-6ad4-4d69-8d52-2b6655868b7a" />
+
 
 ## Coverage
 
-Coverage is measured with **JaCoCo** (set up in `pom.xml`). There's also a JaCoCo **check** rule: `mvn verify` fails if **line coverage drops below 75%**.
+We used **JaCoCo** to measure coverage. If you run `mvn verify`, the build fails if line coverage drops below 75%, which was the minimum for the project.
 
-The five BlueJ adapter classes (`TelemetryExtension`, `CompilationListener`, `LifecycleListener`, `EditorActivityListener`, `ExecutionListener`) are excluded from the coverage count. They only work inside a running BlueJ, and their logic was moved into the tested `tracking` classes.
+We left the five BlueJ listener classes out of the coverage count, because they only work inside a running BlueJ and can't really be unit tested. That's why we moved their logic into the `tracking` classes. The last time we ran it, the rest of the code had:
 
-When we last ran it, coverage for the rest of the code was:
+* **99.4%** line coverage (704 out of 708 lines)
+* **96.5%** branch coverage
 
-| Measure | Covered |
-|---|---|
-| Lines | 704 / 708 (**99.4%**) |
-| Branches | 249 / 258 (**96.5%**) |
 
-_(Update these numbers if you re-run `mvn test` after changing code.)_
+## Testing in BlueJ
 
-## Testing in BlueJ itself
-
-The BlueJ listeners were tested by hand: install the jar, open BlueJ, then create, edit, compile and run a small project, close BlueJ, and check the JSON and PDF in `COMP3607Telemetry`. Our demo video shows this for a fully correct, a partially correct and a completely incorrect session (see [[Using the Plugin]]).
+For the listeners, we tested by hand: we installed the jar, made a small project in BlueJ, then typed, compiled, ran it and closed BlueJ. Then we checked that the JSON and PDF came out right. Our demo video shows this for all three example sessions in [[Using the Plugin]].
