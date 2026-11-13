@@ -34,6 +34,8 @@ session-2026-11-11T14-05-50.123456Z.pdf
 
 ## Example scenarios
 
+<img width="1600" height="900" alt="blueJ-w-plugin" src="https://github.com/user-attachments/assets/48571de5-8a81-4ef6-b928-ce7f3f01e420" />
+
 These are the three kinds of sessions we use in our demo video, and what you'd expect to see in the report for each.
 
 | Scenario | What the student does | What the report shows |
