@@ -1,33 +1,28 @@
-# Using the Plugin
+# PDF Report
 
-Once the jar is installed (see [[Installation and Setup]]), you don't have to do anything. The plugin starts by itself when BlueJ opens and just runs in the background while you code.
+At the end of each session, the plugin also saves a PDF report next to the JSON file. Both files use the same calculations from `ReportAggregator`, so the numbers always match.
 
-## What it records
+## What's in it
 
-Here's what happens during a normal session:
+The report goes in this order:
 
-1. **BlueJ opens:** a new session starts.
-2. **You open a project:** we record that it was opened. Any classes already in the project are treated as the starting point, so they don't count as "created".
-3. **You make a new class:** we record it as created.
-4. **You type:** every edit is recorded with how many characters were added or deleted and how long it's been since your last edit in that class. This is how we work out typing speed and idle time.
-5. **You change an existing class:** it gets recorded as modified.
-6. **You compile:** we record every error (message, file and line) and whether the compile worked or failed. After a successful compile we also check if any methods were added or removed.
-7. **You run something** (like `main`, a method, or creating an object): we record the run, and also record an exception if it crashed.
-8. **You rename or delete a class:** that gets recorded too.
-9. **You close BlueJ:** the session ends and the JSON and PDF files are saved.
+1. **Title bar** with the student ID and when the session started
+2. **Session overview:** start and end time, how long it lasted, number of edits, edits per minute, and how many classes and methods were made
+3. **Active vs idle time:** a green and orange bar showing the split, e.g. *Active: 1m 35s (27.1%)*
+4. **Compilation:** how many compiles there were, how many worked or failed, the success rate and the error ratio
+5. **Error chart:** a red bar for each different error message, with the most common at the top. If there are more than 10, only the top 10 are shown.
+6. **Program execution:** how many runs there were and how many ended in an exception
+7. **Timeline:** every class and method created during the session, in order, with how far into the session it happened (e.g. `+03:20`)
 
-The plugin never saves your actual code, just counts, names and times.
+Every page has a page number at the bottom. If a section has nothing to show (like no errors), it says so instead of showing an empty chart. If the timeline is long, it carries on onto the next page.
 
-## Where the files go
+_[Add a screenshot of one of your PDF reports here]_
 
-Both files go into a `COMP3607Telemetry` folder in your home folder. On Windows that's:
+## How it works
 
-`C:\Users\<your name>\COMP3607Telemetry\`
+There are two classes:
 
-Every session gets its own pair of files, named with the date and time, like `session-2026-11-11T14-05-50.123456Z.json` and a matching `.pdf`. (We had to swap the `:` in the time for `-` because Windows doesn't allow colons in file names.)
+* **`PdfExporter`** decides what goes in the report and where it goes on the page. It also formats things like times (`1h 02m 05s`) and percentages (`33.3%`), and starts a new page when the current one is full.
+* **`PdfWriter`** does the actual PDF-making. It can draw text, boxes and lines, then saves it all as a proper PDF file.
 
-## Example sessions
-
-These are the three kinds of sessions we show in our demo video:
-
-* **Fully correct:** write a class, it compiles first try and runs fine. The report shows a 100%
+Same as with the JSON, we wrote our own PDF code instead of using a library, so the plugin stays as one jar with nothing extra to install.
