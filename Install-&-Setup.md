@@ -1,13 +1,12 @@
 # Install and Setup
 
-## What you need
-
+## Software needed:
 * **Java 21** (JDK)
 * **Maven**
 * **BlueJ 5** installed (we used BlueJ 5.4.1). The build needs `bluej.jar` and the JavaFX jars from BlueJ's install folder.
 * Git, or GitHub Desktop
 
-## 1. Get the code
+## 1. To clone repository:
 
 ```
 git clone https://github.com/DanielG200/COMP3607-BlueJ-Telemetry.git
@@ -16,17 +15,15 @@ cd COMP3607-BlueJ-Telemetry
 
 Or in GitHub Desktop: **File → Clone repository** and pick the repo.
 
-## 2. Point Maven at your BlueJ jars
+## 2. Point Maven to jars
 
-The plugin compiles against BlueJ's own jars, so Maven needs to know where they are. In `pom.xml` these are set as properties:
+The plugin compiles against BlueJ's jars, so Maven needs to know where they are. In `pom.xml` these are set as properties:
 
 * `bluej.jar.path`
 * `javafx.base.jar.path`
-* `javafx.graphics.jar.path`
+* `javafx.graphics.jar.path
 
-The default values in `pom.xml` are the **Mac** locations (`/Applications/BlueJ.app/Contents/Java/...`).
-
-**On Windows (or if your BlueJ is somewhere else)**, don't edit the pom. Pass your own paths on the command line instead. Look in your BlueJ install folder for `bluej.jar`, `javafx-base...jar` and `javafx-graphics...jar`, then run:
+On Windows, don't edit the pom. Pass your own paths on the CMD instead. Look in your BlueJ install folder for `bluej.jar`, `javafx-base...jar` and `javafx-graphics...jar`, then run:
 
 ```
 mvn package -Dbluej.jar.path="C:\path\to\bluej.jar" -Djavafx.base.jar.path="C:\path\to\javafx-base.jar" -Djavafx.graphics.jar.path="C:\path\to\javafx-graphics.jar"
@@ -40,7 +37,6 @@ We did it this way so that nobody's local paths get committed and breaks the bui
 mvn package
 ```
 
-(Add the `-D...` options from step 2 if you need them.)
 
 This compiles everything, runs all the tests and creates the plugin jar:
 
@@ -52,35 +48,16 @@ The jar's manifest has `Main-Class: tt.edu.uwi.comp3607.TelemetryExtension`, whi
 
 ## 4. Install it in BlueJ
 
-Copy the jar into one of BlueJ's extension folders. These are the locations from the [BlueJ extensions page](https://bluej.org/extensions/extensions2.html):
+After building, copy the jar from the `target` folder into BlueJ's extensions folder. We used the per-user folder on Windows because it doesn't need admin rights:
 
-**Just for you (per user):**
+`C:\Users\<your name>\bluej\extensions2`
 
-| OS | Folder |
-|---|---|
-| Windows | `<USER_HOME>\bluej\extensions2` |
-| Mac | `<USER_HOME>/Library/Preferences/org.bluej/extensions2` |
-| Linux | `<USER_HOME>/.bluej/extensions2` |
+If the `extensions2` folder isn't there, just make it. (On Mac it's `~/Library/Preferences/org.bluej/extensions2` instead. The full list for every OS is on the [BlueJ extensions page](https://bluej.org/extensions/extensions2.html).)
 
-**For everyone on the computer:**
+## 5. Check it worked
 
-| OS | Folder |
-|---|---|
-| Windows | `<BLUEJ_HOME>\lib\extensions2` |
-| Mac | `<BLUEJ_HOME>/BlueJ.app/Contents/Resources/Java/extensions2` |
-| Linux | `<BLUEJ_HOME>/lib/extensions2` |
+Restart BlueJ and go to **Help → Installed Extensions**. You should see **COMP3607 Telemetry 1.0** in the list. If it's not there, the jar is probably in the wrong folder.
 
-Create the `extensions2` folder if it isn't there.
+## Running the tests
 
-## 5. Check it loaded
-
-Restart BlueJ. Go to **Help → Installed Extensions** and you should see **COMP3607 Telemetry, version 1.0**. You can also open BlueJ's debug log/terminal, where we print `COMP3607 Telemetry Extension Loaded` on startup.
-
-## Other useful commands
-
-| Command | What it does |
-|---|---|
-| `mvn test` | Runs all the JUnit tests and makes the coverage report |
-| `mvn verify` | Same as package, plus fails the build if line coverage drops below 75% |
-
-After `mvn test`, open `target/site/jacoco/index.html` in a browser to see the coverage report. The `target/` folder is in `.gitignore`, so build output never gets committed.
+Run `mvn test` to run all the JUnit tests. It also makes a coverage report you can open at `target/site/jacoco/index.html`. If you run `mvn verify` instead, the build fails if line coverage goes under 75%, which was the minimum the project asked for.
