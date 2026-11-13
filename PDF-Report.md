@@ -1,23 +1,33 @@
-# PDF Report
+# Using the Plugin
 
-At the end of each session `PdfExporter` creates a PDF report next to the JSON file. All the numbers come from `ReportAggregator` (the same numbers as the JSON summary), so the two files always agree.
+Once the jar is installed (see [[Installation and Setup]]), you don't have to do anything. The plugin starts by itself when BlueJ opens and just runs in the background while you code.
 
-## What's in the report:
+## What it records
 
-1. **Title bar:** "BlueJ Telemetry Report", the student ID and when the session started.
-2. **Session overview (table):** start and end time, total duration, number of events, total edits, edits per active minute, classes created, methods defined.
-3. **Active coding time vs idle time:** a green/orange bar split by percentage, with a legend (e.g. *Active: 1m 35s (27.1%)*, *Idle: 4m 15s (72.9%)*).
-4. **Compilation (table):** attempts, successful, failed, success rate, error ratio (failed ÷ attempts) and number of errors reported.
-5. **Compilation error frequency (bar chart):** one red bar per different error message, most common first. If there are more than 10 different errors, show the 10 most common, with a note indicating the total.
-6. **Program execution (table):** program runs, runtime exceptions, console output summaries.
-7. **Progression timeline (table):** every class created and method defined in this session, in order, with time since the session started (e.g. `+03:20`), the clock time, the type and the name (e.g. `Circle.area() : double`).
-8. **Footer on every page:** project name and "Page X of Y".
+Here's what happens during a normal session:
 
-If a section has no data (e.g. no compile errors), it shows a short message like *"No compilation errors were recorded."* instead of an empty chart. Long timelines carry on onto extra pages, and table headers repeat at the top of each new page.
+1. **BlueJ opens:** a new session starts.
+2. **You open a project:** we record that it was opened. Any classes already in the project are treated as the starting point, so they don't count as "created".
+3. **You make a new class:** we record it as created.
+4. **You type:** every edit is recorded with how many characters were added or deleted and how long it's been since your last edit in that class. This is how we work out typing speed and idle time.
+5. **You change an existing class:** it gets recorded as modified.
+6. **You compile:** we record every error (message, file and line) and whether the compile worked or failed. After a successful compile we also check if any methods were added or removed.
+7. **You run something** (like `main`, a method, or creating an object): we record the run, and also record an exception if it crashed.
+8. **You rename or delete a class:** that gets recorded too.
+9. **You close BlueJ:** the session ends and the JSON and PDF files are saved.
 
-## How it's built
+The plugin never saves your actual code, just counts, names and times.
 
-* **`PdfExporter`** decides the layout: which sections, in what order and where on the page. It also formats values (durations like `1h 02m 05s`, percentages like `33.3%`). Its inner `ReportBuilder` class keeps track of the current position on the page and starts a new page when it runs out of room.
-* **`PdfWriter`** is our own tiny PDF generator. It can draw text (Helvetica and Helvetica-Bold), filled rectangles and lines, and handles multiple pages. It then writes out a valid PDF 1.4 file (objects, cross-reference table and trailer). It also measures text width so long text can be shortened with "..." to fit in a column.
+## Where the files go
 
-Like the JSON writer, we wrote this ourselves so the plugin doesn't need extra libraries bundled into the jar.
+Both files go into a `COMP3607Telemetry` folder in your home folder. On Windows that's:
+
+`C:\Users\<your name>\COMP3607Telemetry\`
+
+Every session gets its own pair of files, named with the date and time, like `session-2026-11-11T14-05-50.123456Z.json` and a matching `.pdf`. (We had to swap the `:` in the time for `-` because Windows doesn't allow colons in file names.)
+
+## Example sessions
+
+These are the three kinds of sessions we show in our demo video:
+
+* **Fully correct:** write a class, it compiles first try and runs fine. The report shows a 100%
