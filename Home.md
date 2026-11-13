@@ -32,9 +32,9 @@ The plugin only records counts and metadata. It never actually saves the student
 ## Quick links
 
 * [[Installation and Setup]]: how to build and add it to BlueJ
-* [[Using the Plugin]]: what happens when you use it, and where the files go
-* [[Architecture]]: how the code is organised
-* [[Design Patterns]] and [[SOLID Principles]]:  design side
+* [[Using the Plugin]]: what happens when you use it and where the files go
+* [[Architecture]]: how the code is organized
+* [[Design Patterns]] and [[SOLID Principles]]:  design aspect
 * [[Telemetry Data and JSON Format]] and [[PDF Report]]: what the output looks like
 * [[Testing]]: our JUnit tests and coverage
 * [[Known Limitations]]: what doesn't work yet and why
@@ -46,5 +46,5 @@ The plugin only records counts and metadata. It never actually saves the student
 * BlueJ 5 Extensions API (`bluej.extensions2`)
 * JUnit 5 for testing
 * JaCoCo for code coverage
-* No extra libraries for JSON or PDF. We wrote small writers ourselves so the plugin is just one jar.
+* No extra libraries for JSON or PDF. The plugin is just one jar 
 
