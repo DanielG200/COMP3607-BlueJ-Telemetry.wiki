@@ -1,26 +1,31 @@
- # Telemetry Data and JSON Format
+ 
+# Telemetry Data and JSON Format
 
-## Event types
+## Events
 
-Every recorded action is a `TelemetryEvent` with three things: a **type**, a **timestamp** (UTC, ISO-8601) and a map of **details**. These are all the types (from `EventType.java`) and the details each one carries (from `EventFactory.java`):
+Everything the plugin records is saved as an **event**. Each event has three things:
 
-| Area | Event type | Details |
+* a **type** (what happened)
+* a **timestamp** (when it happened, in UTC)
+* some **details** (extra info depending on the type)
+
+These are all the event types we have:
+
+| Area | Event types | Details saved |
 |---|---|---|
 | Session | `SESSION_STARTED`, `SESSION_ENDED` | none |
-| Lifecycle | `PROJECT_OPENED`, `PROJECT_CLOSED` | `project` |
-| | `CLASS_CREATED`, `CLASS_MODIFIED`, `CLASS_REMOVED` | `class` |
-| | `CLASS_RENAMED` | `oldName`, `newName` |
-| | `METHOD_ADDED`, `METHOD_REMOVED` | `class`, `method` (e.g. `"area() : double"`) |
-| Editor | `DOCUMENT_EDIT` | `class`, `insertedCharacters`, `removedCharacters`, `gapSincePreviousEditMs` (`-1` for the first edit of a class) |
-| Compilation | `COMPILE_STARTED`, `COMPILE_SUCCEEDED`, `COMPILE_FAILED` | `file` |
-| | `COMPILE_ERROR`, `COMPILE_WARNING` | `file`, `line`, `message` |
-| Execution | `PROGRAM_RUN` | `class`, `method` (`"<constructor>"` when an object is created) |
-| | `RUNTIME_EXCEPTION` | `class`, `exception`, `message` |
-| | `CONSOLE_OUTPUT` | `lines`, `characters` |
+| Projects | `PROJECT_OPENED`, `PROJECT_CLOSED` | project name |
+| Classes | `CLASS_CREATED`, `CLASS_MODIFIED`, `CLASS_RENAMED`, `CLASS_REMOVED` | class name (old and new name for renames) |
+| Methods | `METHOD_ADDED`, `METHOD_REMOVED` | class and method, e.g. `area() : double` |
+| Editor | `DOCUMENT_EDIT` | class, characters added, characters removed, time since last edit |
+| Compiling | `COMPILE_STARTED`, `COMPILE_ERROR`, `COMPILE_WARNING`, `COMPILE_SUCCEEDED`, `COMPILE_FAILED` | file, plus line and message for errors and warnings |
+| Running | `PROGRAM_RUN`, `RUNTIME_EXCEPTION`, `CONSOLE_OUTPUT` | class and method, or line/character counts for output |
 
-## JSON file layout
+All events are made in one place, `EventFactory`, so every event of the same type always has the same details.
 
-`JsonExporter` writes one file per session with three top-level parts:
+## What the JSON file looks like
+
+Each session is saved as one JSON file with two main parts: a **session** summary at the top, then the full list of **events** in order. Here's a cut-down example from one of our test sessions:
 
 ```json
 {
@@ -46,11 +51,6 @@ Every recorded action is a `TelemetryEvent` with three things: a **type**, a **t
   },
   "events": [
     {
-      "timestamp": "2026-11-11T14:00:00Z",
-      "type": "SESSION_STARTED",
-      "details": {}
-    },
-    {
       "timestamp": "2026-11-11T14:01:40Z",
       "type": "COMPILE_ERROR",
       "details": {
@@ -63,33 +63,22 @@ Every recorded action is a `TelemetryEvent` with three things: a **type**, a **t
 }
 ```
 
-(The `events` list above is shortened. The real file has every event in the order it happened.)
+A few of the fields need some explaining:
 
-## Session fields explained
+* **Times ending in `Ms`** are in milliseconds, so `350000` is 5 minutes 50 seconds.
+* **`totalCompilationAttempts`** only counts compiles that finished (worked or failed), so each compile is counted once.
+* **`compileSuccessRate`** goes from 0 to 1, so `0.3333` means 1 out of 3 compiles worked.
+* **`totalCompileErrors`** can be higher than the number of failed compiles, because one failed compile can have several errors.
 
-| Field | Meaning |
-|---|---|
-| `schemaVersion` | Version of this layout, so anything reading the file knows what to expect |
-| `studentId` | Placeholder for the student's ID (always `STUDENT_ID_PLACEHOLDER` for now) |
-| `sessionStart` / `sessionEnd` | When BlueJ opened and closed |
-| `sessionDurationMs` | End minus start, in milliseconds |
-| `activeCodingTimeMs` / `idleTimeMs` | See the rule below |
-| `totalCompilationAttempts` | Succeeded + failed compiles (`COMPILE_STARTED` is not counted, so each compile counts once) |
-| `compileSuccessRate` | Successful ÷ attempts, from 0 to 1, rounded to 4 decimal places. `0` if there were no attempts |
-| `totalCompileErrors` | Number of individual error messages (one failed compile can have several) |
+## How we work out active vs idle time
 
-## How active and idle time are worked out
+We wanted a simple rule for this. We look at the time between each pair of edits:
 
-This is done in `ReportAggregator`:
+* If the gap is **60 seconds or less**, we count it as active coding.
+* If it's longer, we count it as idle (thinking, reading, or away from the computer).
 
-1. Take all `DOCUMENT_EDIT` events and sort them by time.
-2. For each pair of edits next to each other, if the gap is **60 seconds or less**, add it to active time.
-3. Longer gaps count as idle (the student was thinking, reading, or away).
-4. **Idle time = session duration − active time.**
-5. Active time can never be more than the session length.
+Idle time is then just the total session time minus the active time. So if you type for 10 seconds, take a 5 minute break, then type for 30 seconds, that's 40 seconds active and the rest idle.
 
-So if you type for 10 seconds, take a 5 minute break, then type for 30 seconds, you get 40 seconds active and the rest idle.
+## Why we wrote our own JSON code
 
-## Why the JSON is written by hand
-
-`JsonWriter` is our own small JSON writer. A BlueJ extension is a single jar and bundling extra libraries like Gson into it is difficult, so we kept it dependency-free. It handles strings (with proper escaping of quotes, backslashes, newlines and control characters), numbers, booleans, `null`, timestamps, enums, maps and lists. `NaN` and infinity are written as `null` because JSON doesn't allow them. The output is pretty-printed with 2-space indentation, and our tests check that it's valid and balanced.
+We didn't use a library like Gson because a BlueJ extension has to be a single jar, and adding libraries to it is a hassle. So `JsonWriter` is our own small class that turns our data into JSON text. It handles things like escaping quotes and new lines properly, and our tests check that the output is always valid.
